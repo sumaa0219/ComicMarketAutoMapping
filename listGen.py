@@ -4,6 +4,7 @@ import os
 import re
 import logging
 import imgGen
+from botSettings import get_cookies, halls_for_day
 
 # ログの設定
 logging.basicConfig(filename='generate.log', level=logging.INFO,
@@ -19,7 +20,6 @@ logging.info("リスト作成のための設定を読み込みました。")
 # with open("user.json", 'r', encoding="utf-8") as json_file:
 #     userInfoJson = json.load(json_file)
 
-cookie = settings["url"]["cookie"]
 
 
 def circleInfoImageGen(circleWithPriorityInfoJson, itemInfoJson, itemIDperCircleList, day, userInfoJson):
@@ -28,8 +28,9 @@ def circleInfoImageGen(circleWithPriorityInfoJson, itemInfoJson, itemIDperCircle
     mapInfo = settings["url"]["webMapInfo"]["mapInfo"]
     mapJson = {}
 
-    for block in settings["block"]:
-        hall = settings["block"][block]
+    cookie = get_cookies(settings)
+
+    for hall in halls_for_day(settings, day):
         url = f"{mapDomainOrigin}{mapInfo}?day=Day{day}&hall={hall}"
         response = requests.get(url, cookies=cookie, allow_redirects=False)
         if response.status_code == 302:
@@ -95,7 +96,7 @@ def buylistImageGen(circleInfo, day, hall):
     mapInfo = settings["url"]["webMapInfo"]["mapInfo"]
 
     url = f"{mapDomainOrigin}{mapInfo}?day=Day{day}&hall={hall}"
-    response = requests.get(url, cookies=cookie, allow_redirects=False)
+    response = requests.get(url, cookies=get_cookies(settings), allow_redirects=False)
     if response.status_code == 302:
         logging.error(
             f"ステータスコード{response.status_code} 権限エラーです。\n cookieを更新してください")

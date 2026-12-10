@@ -5,6 +5,7 @@ import requests
 from PIL import Image, ImageDraw, ImageColor
 import areaImage
 import webcolors
+from botSettings import get_cookies
 
 with open('settings.json', 'r', encoding="utf-8") as json_file:
     settings = json.load(json_file)
@@ -21,7 +22,7 @@ def mapping(image: Image, hall: str, day: int, circlePlace, priority):
     logging.info(f"{circlePlace}のマップの位置データを取得します")
     url = settings["url"]["webMapData"]["domainOrigin"] + \
         settings["url"]["webMapData"]["mapData"] + hall
-    cookie = settings["url"]["cookie"]
+    cookie = get_cookies(settings)
     colorName = settings["priorityColor"]["priority" + str(priority)]
     logging.info(f"{hall}のマップの位置データを取得します")
 

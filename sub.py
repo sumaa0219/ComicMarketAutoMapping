@@ -7,12 +7,13 @@ import os
 from plyer import notification
 import os
 from platform import system
+from botSettings import get_cookies, webapp_url
 
 # 設定ファイルの読み込み
 with open('settings.json', 'r', encoding="utf-8") as json_file:
     settings = json.load(json_file)
 
-cookie = settings["url"]["cookie"]
+cookie = get_cookies(settings)
 
 
 pf = system()
@@ -21,21 +22,21 @@ pf = system()
 # with open("list.json", 'r', encoding="utf-8") as json_file:
 #     circleInfoJson = json.load(json_file)
 circleInfoJson = requests.get(
-    "https://com-fork-c104.vercel.app/api/db/circle", allow_redirects=False).json()
+    webapp_url(settings, "circleList"), allow_redirects=False).json()
 print("サークル情報の読み込みが完了しました。")
 
 # 購入物情報の読み込み
 # with open("item.json", 'r', encoding="utf-8") as json_file:
 #     itemInfoJson = json.load(json_file)
 itemInfoJson = requests.get(
-    "https://com-fork-c104.vercel.app/api/db/item", allow_redirects=False).json()
+    webapp_url(settings, "itemList"), allow_redirects=False).json()
 print("購入物情報の読み込みが完了しました。")
 
 # ユーザーの読み込み
 # with open("user.json", 'r', encoding="utf-8") as json_file:
 #     userInfoJson = json.load(json_file)
 userInfoJson = requests.get(
-    "https://com-fork-c104.vercel.app/api/db/user", allow_redirects=False).json()
+    webapp_url(settings, "user"), allow_redirects=False).json()
 print("ユーザー情報の読み込みが完了しました。")
 
 Info, itemIDperCircle = mapGen.genCircleInfoList(circleInfoJson, itemInfoJson)

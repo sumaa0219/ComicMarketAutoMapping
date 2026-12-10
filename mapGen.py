@@ -5,6 +5,7 @@ import requests
 from mapping import mapping
 from PIL import Image, ImageDraw
 import os
+from collections import Counter
 
 # ログの設定
 logging.basicConfig(filename='generate.log', level=logging.INFO,
@@ -16,31 +17,29 @@ with open('settings.json', 'r', encoding="utf-8") as json_file:
 
 def mapGen(hall, circleJson, dayOption, outFileName):
 
-    day1 = []
-    day2 = []
-    day1Counter = 0
-    day2Counter = 0
+    targetDay = str(dayOption)
+    if targetDay not in settings["date"]:
+        logging.warning(f"dayOption={dayOption} は settings.json の date にありません。")
 
     imagePath = os.path.join(
         settings["map"]["baseMapAssetsDir"], "out", f"{hall}-day{dayOption}.png")
     image = Image.open(imagePath)
 
-    for circleID in circleJson:
-        # サークル情報の取得
-        circleInfo = circleJson[circleID]
-        day = circleInfo["day"]
-        if day == "1":
-            day1.append(circleID)
-        elif day == "2":
-            day2.append(circleID)
-    logging.info(f"1日目={len(day1)}サークル 2日目={len(day2)} サークル")
+    # 日付ごとのサークル数
+    dayCounts = Counter(str(circleJson[circleID]["day"]) for circleID in circleJson)
+    days = list(settings["date"].keys()) + sorted(d for d in dayCounts if d not in settings["date"])
+    logging.info(" ".join(f"{d}日目={dayCounts.get(d, 0)}サークル" for d in days))
     logging.info("登録サークルの情報を取得を完了しました。")
 
     logging.info(f"{dayOption}日目のマッピングを開始します。")
+    mappedCounter = 0
     for i, circleID in enumerate(circleJson):
 
         # サークル情報の取得
         circleInfo = circleJson[circleID]
+        # 指定した日のサークルだけを描く
+        if str(circleInfo["day"]) != targetDay:
+            continue
 
         # サークル名前
         circlePlace = circleInfo["place"]
@@ -51,29 +50,14 @@ def mapGen(hall, circleJson, dayOption, outFileName):
         else:
             circlePlaces = [circlePlace]  # 注意　リスト型
 
-        day = circleInfo["day"]
         priority = circleInfo["priority"]
         print(circlePlaces)
-        # オプションによって生成回数の変更(最後)
-        if dayOption == 1:
-            if day == "1":
-                for circlePlace in circlePlaces:
-                    image = mapping(image, hall, dayOption, circlePlace,
-                                    priority)
-                    logging.debug(f"サークルマッピング:{circlePlace} {priority}")
-                    # print(f"{len(day1)/day1Counter * 100}%完了")
-                    day1Counter += 1
-        elif dayOption == 2:
-            if day == "2":
-                for circlePlace in circlePlaces:
-                    image = mapping(image, hall, dayOption, circlePlace,
-                                    priority)
-                    logging.debug(f"サークルマッピング:{circlePlace} {priority}")
-                    # logging.info(f"{len(day2)/day2Counter * 100}%完了")
-                    day2Counter += 1
-        else:
-            logging.error("dayOptionの値が不正です。再度実行してください。")
-            break
+        for circlePlace in circlePlaces:
+            image = mapping(image, hall, dayOption, circlePlace,
+                            priority)
+            logging.debug(f"サークルマッピング:{circlePlace} {priority}")
+            mappedCounter += 1
+    logging.info(f"{dayOption}日目 {hall}: {dayCounts.get(targetDay, 0)}サークル {mappedCounter}スペースを処理しました。")
 
     # # 保存
     image.save(outFileName)

@@ -34,7 +34,8 @@
     },
     "date": {
         "1": "日",
-        "2": "月"
+        "2": "月",
+        "3": "未定"
     },
     "map": {
         "baseMapAssetsDir": "mapimage",

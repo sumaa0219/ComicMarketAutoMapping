@@ -3,6 +3,7 @@ import requests
 import os
 from urllib.parse import urlparse, parse_qs
 import areaImage
+from botSettings import halls_for_day
 
 
 class MapImageDownloader:
@@ -214,7 +215,8 @@ class MapImageDownloader:
         total_downloaded = 0
         
         for date_key, date_name in dates.items():
-            for block_key, block_name in blocks.items():
+            # 日付別ホール設定（blockByDate、任意）があればそれを使う
+            for block_name in halls_for_day(self.config, date_key):
                 day_area = f"Day{date_key}-{block_name}"
                 
                 print(f"--- {date_name}曜日 {block_name}エリア ---")

@@ -13,6 +13,7 @@ import os
 from setup import MapImageDownloader
 from areaImage import genAllAreaMapImage
 from imgGen import png_to_pdf
+from botSettings import halls_for_day, validate_day, webapp_url
 
 
 load_dotenv()
@@ -50,21 +51,23 @@ async def on_ready():
 
 @tree.command(name="generate", description="地図と買い物リストを生成します")
 async def generate(interaction: discord.Interaction, day: int):
+    error = validate_day(day, settings)
+    if error:
+        await interaction.response.send_message(error, ephemeral=True)
+        return
     await interaction.response.defer()
-    # 設定ファイルの読み込み
 
-    # cookie = settings["url"]["cookie"]
-
+    # 接続先は環境変数 WEBAPP_ORIGIN を settings.json より優先する
     circleInfoJson = requests.get(
-        str(settings["url"]["webapp"]["domainOrigin"] + settings["url"]["webapp"]["circleList"]), allow_redirects=False).json()
+        webapp_url(settings, "circleList"), allow_redirects=False).json()
     print("サークル情報の読み込みが完了しました。")
 
     itemInfoJson = requests.get(
-        str(settings["url"]["webapp"]["domainOrigin"] + settings["url"]["webapp"]["itemList"]), allow_redirects=False).json()
+        webapp_url(settings, "itemList"), allow_redirects=False).json()
     print("購入物情報の読み込みが完了しました。")
 
     userInfoJson = requests.get(
-        str(settings["url"]["webapp"]["domainOrigin"] + settings["url"]["webapp"]["user"]), allow_redirects=False).json()
+        webapp_url(settings, "user"), allow_redirects=False).json()
     print("ユーザー情報の読み込みが完了しました。")
 
     Info, itemIDperCircle = mapGen.genCircleInfoList(
@@ -73,8 +76,7 @@ async def generate(interaction: discord.Interaction, day: int):
     listGen.circleInfoImageGen(
         Info, itemInfoJson, itemIDperCircle, day, userInfoJson)
     print("サークル情報の画像生成が完了しました。")
-    for hallOption in settings["block"]:
-        hall = settings["block"][hallOption]
+    for hall in halls_for_day(settings, day):
         mapGen.mapGen(hall, Info, day,
                       f"out/maplist/map_day{day}_{hall}.png")
         png_to_pdf(
@@ -97,6 +99,10 @@ async def generate(interaction: discord.Interaction, day: int):
 @tree.command(name="send", description="地図と買い物リストを送信します")
 async def send(interaction: discord.Interaction, day: int):
     global guildID, channelID
+    error = validate_day(day, settings)
+    if error:
+        await interaction.response.send_message(error, ephemeral=True)
+        return
     # outディレクトリのフォルダー以外を取得する
     # outディレクトリのパス
     out_dir = 'out'
@@ -107,8 +113,7 @@ async def send(interaction: discord.Interaction, day: int):
         guildID = interaction.guild.id
         channelID = interaction.channel.id
 
-    for hallNum in settings["block"].keys():
-        hall = settings["block"][hallNum]
+    for hall in halls_for_day(settings, day):
         pathlist = os.path.join(out_dir, f"day{day}_{hall}.pdf")
         file_object = discord.File(pathlist)
         guild = client.get_guild(guildID)

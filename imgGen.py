@@ -7,6 +7,7 @@ import webcolors
 import math
 import os
 import img2pdf
+from botSettings import get_cookies
 
 # ログの設定
 logging.basicConfig(filename='generate.log', level=logging.INFO,
@@ -27,7 +28,6 @@ if os.path.exists("out/maplist") == False:
 if os.path.exists("out/buylist") == False:
     os.mkdir("out/buylist")
 
-cookie = settings["url"]["cookie"]
 
 
 def genCircleImage(circleInfofromWeb, circleInfo, BuyItemList, itemList, imageURL, userInfo):
@@ -81,7 +81,7 @@ def genCircleImage(circleInfofromWeb, circleInfo, BuyItemList, itemList, imageUR
     draw.text(text_position, author, font=font, fill=text_color)
 
     # 画像をURLから取得して重ねる
-    response = requests.get(imageURL, cookies=cookie, allow_redirects=False)
+    response = requests.get(imageURL, cookies=get_cookies(settings), allow_redirects=False)
     overlay_image = Image.open(BytesIO(response.content))
     # 画像のリサイズ
     overlay_image = overlay_image.resize((mm_to_pixels(15), mm_to_pixels(23)))
@@ -186,14 +186,14 @@ def genDayBuylistImagePerHall(circleIDList, day, hall):
                 pass
             else:
                 logging.error(f"サークル{circleIDList[x+(i*35)]}の画像がありません。")
-        date = settings["date"][str(day)]
+        date = settings["date"].get(str(day), "")
         hall = hall.replace("e", "東")
         hall = hall.replace("w", "西")
         font = ImageFont.truetype("GenEiNuGothic-EB.ttf", 220)
         text_position = (mm_to_pixels(5), mm_to_pixels(5))
         text_color = (0, 0, 0)  # 黒色
         draw.text(
-            text_position, f"コミックマーケット  {day}日目({date})  {hall}", font=font, fill=text_color)
+            text_position, f"コミックマーケット  {day}日目({date})  {hall}" if date else f"コミックマーケット  {day}日目  {hall}", font=font, fill=text_color)
 
         baseSizemm = 4
         basePositionX = 170

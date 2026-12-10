@@ -37,7 +37,8 @@
     },
     "date": {
         "1": "火",
-        "2": "水"
+        "2": "水",
+        "3": "未定"
     },
     "map": {
         "baseMapAssetsDir": "mapimage",
