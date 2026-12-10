@@ -8,3 +8,4 @@ generate.log
 out
 .env
 mapimage
+.pytest_cache
